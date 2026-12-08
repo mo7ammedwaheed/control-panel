@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>لوحة تحكم — Loxura واللعبة</title>
+<title>لوحة تحكم — Loxura والألعاب</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -109,6 +109,15 @@
   .switch input:checked + .track::after{transform:translateX(-22px);background:var(--gold2)}
   .switch input:focus-visible + .track{outline:2px solid var(--gold);outline-offset:2px}
 
+  .char-card{border:1px solid var(--line);border-radius:16px;background:var(--bg2);padding:14px 14px 4px}
+  .char-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .char-head b{font-size:16px}
+  .char-head span{font-size:12.5px;color:var(--gold2)}
+  .toggle-row.disabled{cursor:default}
+  .switch input:disabled{cursor:not-allowed}
+  .switch input:disabled + .track{opacity:.45}
+  @media (max-width:560px){.tab{font-size:14.5px;padding:12px 4px}}
+
   /* products */
   .prod{border:1px solid var(--line);border-radius:16px;background:var(--bg2);margin-bottom:12px;overflow:hidden}
   .prod.hidden-prod{opacity:.55}
@@ -183,7 +192,7 @@
 <header class="topbar">
   <div class="wrap">
     <div class="topbar-in">
-      <div class="brand-mark">LOX<em>URA</em> <span style="color:var(--faint);font-family:'IBM Plex Sans Arabic';letter-spacing:0;font-weight:600;font-size:14px">+ اللعبة</span></div>
+      <div class="brand-mark">LOX<em>URA</em> <span style="color:var(--faint);font-family:'IBM Plex Sans Arabic';letter-spacing:0;font-weight:600;font-size:14px">+ الألعاب</span></div>
       <div class="sp"></div>
       <div class="user-chip" id="userChip"><img id="userAvatar" alt="" /><b id="userName"></b></div>
       <button class="btn btn-ghost btn-sm hidden" id="logoutBtn">تسجيل خروج</button>
@@ -191,6 +200,7 @@
     <nav class="tabs" id="tabs">
       <button class="tab on" id="tabLox" data-tab="lox"><span class="dot"></span>موقع Loxura</button>
       <button class="tab" id="tabGame" data-tab="game"><span class="dot"></span>لعبة أستا</button>
+      <button class="tab" id="tabSurvivor" data-tab="survivor"><span class="dot"></span>الناجي</button>
     </nav>
   </div>
 </header>
@@ -200,7 +210,7 @@
   <section id="loginView">
     <div class="login-card">
       <h1>لوحة تحكمك الخاصة</h1>
-      <p class="sub">من هنا تعدّل منتجات ونصوص وألوان موقع <span class="latin">Loxura</span> وإعدادات لعبة «أستا ونجوم الليل»، وتدوس حفظ، والتعديل يظهر على الموقع الحقيقي خلال دقيقة تقريبًا.</p>
+      <p class="sub">من هنا تعدّل منتجات ونصوص وألوان موقع <span class="latin">Loxura</span> وإعدادات لعبة «أستا ونجوم الليل» ولعبة «الناجي»، وتدوس حفظ، والتعديل يظهر على الموقع الحقيقي خلال دقيقة تقريبًا.</p>
       <p class="sub" style="margin-bottom:12px"><b style="color:var(--ink)">أول مرة بس:</b> اعمل مفتاح دخول من حساب GitHub بتاعك:</p>
       <ol class="steps">
         <li><span>افتح <a href="https://github.com/settings/tokens/new?scopes=public_repo&amp;description=Control%20Panel" target="_blank" rel="noopener">صفحة عمل المفتاح على GitHub</a> وسجّل دخولك لو طلب.</span></li>
@@ -256,7 +266,10 @@ var SITES = {
           saveMsg:"تحديث إعدادات Loxura من لوحة التحكم" },
   game: { repo:"mo7ammedwaheed/asta-game", file:"game-config.json",
           url:"https://mo7ammedwaheed.github.io/asta-game/", label:"لعبة أستا ونجوم الليل",
-          saveMsg:"تحديث إعدادات اللعبة من لوحة التحكم" }
+          saveMsg:"تحديث إعدادات اللعبة من لوحة التحكم" },
+  survivor: { repo:"mo7ammedwaheed/survivor", file:"survivor-config.json",
+          url:"https://mo7ammedwaheed.github.io/survivor/", label:"لعبة الناجي",
+          saveMsg:"تحديث إعدادات لعبة الناجي من لوحة التحكم" }
 };
 var TOKEN_KEY = "control-panel-github-token";
 
@@ -327,6 +340,32 @@ var DIFF_NAMES = {
   enemyDamageMultiplier:"ضرر الأعداء", spawnRateMultiplier:"معدل ظهور الأعداء",
   playerDamageMultiplier:"ضرر اللاعب", playerHealthMultiplier:"صحة اللاعب"
 };
+var SURVIVOR_DEFAULT = {
+  version:1,
+  texts:{ title:"", subtitle:"", announcement:"" },
+  difficulty:{ enemyHealth:1, enemySpeed:1, enemyDamage:1, spawnRate:1, playerDamage:1, playerHealth:1 },
+  economy:{ goldMultiplier:1, xpMultiplier:1, startingGold:0, upgradePriceMultiplier:1 },
+  characters:{
+    asta:{ price:0, hidden:false }, luna:{ price:800, hidden:false },
+    barq:{ price:1200, hidden:false }, sakhr:{ price:1500, hidden:false },
+    nada:{ price:1000, hidden:false }, shabah:{ price:2500, hidden:false }
+  },
+  levels:{ unlockAll:false, hiddenChapters:[] },
+  events:{ doubleGold:false, doubleXp:false }
+};
+var SURV_CHARS = {
+  asta:["أستا","مهارة: اندفاعة"], luna:["لونا","مهارة: فقاعة درع"],
+  barq:["برق","مهارة: ضربة برق"], sakhr:["صخر","مهارة: برج ناري"],
+  nada:["ندى","مهارة: شفاء"], shabah:["الشبح","مهارة: إبطاء الزمن"]
+};
+var SURV_DIFF_NAMES = {
+  enemyHealth:"صحة الأعداء", enemySpeed:"سرعة الأعداء", enemyDamage:"ضرر الأعداء",
+  spawnRate:"معدل ظهور الأعداء", playerDamage:"ضرر اللاعب", playerHealth:"صحة اللاعب"
+};
+var SURV_CHAPTERS = {
+  mauve:"ساحة البلاط", city:"شوارع المدينة", park:"الحديقة الخضراء",
+  desert:"رمال الصحراء", ice:"أرض الجليد", lava:"أرض الحمم"
+};
 var CATS = { classic:"كلاسيك", street:"ستريت", running:"جري ورياضة" };
 var DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 
@@ -334,7 +373,8 @@ var DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء",
 var S = {
   token:"", user:null, preview:false, tab:"lox", saving:false,
   lox:{ data:null, orig:null, sha:null, exists:false, loaded:false, error:"" },
-  game:{ data:null, orig:null, sha:null, exists:false, loaded:false, error:"" }
+  game:{ data:null, orig:null, sha:null, exists:false, loaded:false, error:"" },
+  survivor:{ data:null, orig:null, sha:null, exists:false, loaded:false, error:"" }
 };
 var openProds = {}; /* _uid -> true */
 var uidSeq = 1;
@@ -482,8 +522,8 @@ $("previewBtn").addEventListener("click", function(){
   S.preview = true;
   setLoggedIn({ login:"معاينة", avatar_url:"" });
   $("userAvatar").style.display = "none";
-  ["lox","game"].forEach(function(k){
-    S[k].data = normalize(k, clone(k==="lox"?LOX_DEFAULT:GAME_DEFAULT));
+  ["lox","game","survivor"].forEach(function(k){
+    S[k].data = normalize(k, clone(defaultFor(k)));
     S[k].orig = clone(S[k].data); S[k].loaded = true; S[k].exists = false; S[k].error = "";
   });
   render();
@@ -493,6 +533,9 @@ $("previewBtn").addEventListener("click", function(){
 <script>
 "use strict";
 /* ================= تحميل وحفظ الإعدادات ================= */
+function defaultFor(key){
+  return key==="lox" ? LOX_DEFAULT : (key==="game" ? GAME_DEFAULT : SURVIVOR_DEFAULT);
+}
 function normalize(key, data){
   if (key==="lox"){
     if (!Array.isArray(data.products)) data.products = [];
@@ -502,6 +545,20 @@ function normalize(key, data){
       if (!p._uid) p._uid = "p" + (uidSeq++);
     });
   }
+  if (key==="survivor"){
+    ["texts","difficulty","economy","characters","levels","events"].forEach(function(sec){
+      if (!isObj(data[sec])) data[sec] = clone(SURVIVOR_DEFAULT[sec]);
+    });
+    Object.keys(SURV_CHARS).forEach(function(id){
+      if (!isObj(data.characters[id])) data.characters[id] = clone(SURVIVOR_DEFAULT.characters[id]);
+    });
+    data.characters.asta.hidden = false; /* الشخصية الأساسية ما بتتخفيش */
+    if (!Array.isArray(data.levels.hiddenChapters)) data.levels.hiddenChapters = [];
+    data.levels.hiddenChapters = data.levels.hiddenChapters.filter(function(v,i,a){ return a.indexOf(v)===i; });
+    var chapterIds = Object.keys(SURV_CHAPTERS);
+    if (chapterIds.every(function(id){ return data.levels.hiddenChapters.indexOf(id)>-1; }))
+      data.levels.hiddenChapters = data.levels.hiddenChapters.filter(function(id){ return id!=="mauve"; });
+  }
   return data;
 }
 function loadOne(key){
@@ -510,23 +567,23 @@ function loadOne(key){
   return gh("/repos/" + site.repo + "/contents/" + site.file).then(function(res){
     var parsed = JSON.parse(b64decodeUtf8(res.content));
     st.sha = res.sha; st.exists = true;
-    st.data = normalize(key, deepMerge(key==="lox"?LOX_DEFAULT:GAME_DEFAULT, parsed));
+    st.data = normalize(key, deepMerge(defaultFor(key), parsed));
     st.orig = clone(st.data); st.loaded = true;
   }).catch(function(e){
     if (e.status===404){
       st.sha = null; st.exists = false;
-      st.data = normalize(key, clone(key==="lox"?LOX_DEFAULT:GAME_DEFAULT));
+      st.data = normalize(key, clone(defaultFor(key)));
       st.orig = clone(st.data); st.loaded = true;
     } else {
       st.error = errText(e); st.loaded = true;
-      st.data = normalize(key, clone(key==="lox"?LOX_DEFAULT:GAME_DEFAULT));
+      st.data = normalize(key, clone(defaultFor(key)));
       st.orig = clone(st.data);
     }
   });
 }
 function loadAll(){
   render();
-  return Promise.all([loadOne("lox"), loadOne("game")]).then(render);
+  return Promise.all([loadOne("lox"), loadOne("game"), loadOne("survivor")]).then(render);
 }
 function serialize(key){
   var out = clone(S[key].data);
@@ -542,8 +599,8 @@ function isDirty(key){
   })());
 }
 function refreshDirty(){
-  ["lox","game"].forEach(function(k){
-    $(k==="lox"?"tabLox":"tabGame").classList.toggle("dirty", isDirty(k));
+  ["lox","game","survivor"].forEach(function(k){
+    $({lox:"tabLox", game:"tabGame", survivor:"tabSurvivor"}[k]).classList.toggle("dirty", isDirty(k));
   });
   var key = S.tab, st = S[key], dirty = isDirty(key);
   var state = $("saveState"), btn = $("saveBtn");
@@ -575,6 +632,18 @@ function save(key){
       if (!p.name || !String(p.name).trim()) bad = "في منتج من غير اسم.";
     });
     if (bad){ toast(esc(bad)); return; }
+  }
+  if (key==="survivor"){
+    st.data.characters.asta.hidden = false;
+    var chapterIds = Object.keys(SURV_CHAPTERS);
+    if (chapterIds.every(function(id){ return st.data.levels.hiddenChapters.indexOf(id)>-1; })){
+      toast("لازم يفضل فصل واحد على الأقل ظاهر."); return;
+    }
+    var badPrice = Object.keys(SURV_CHARS).some(function(id){
+      var pr = Number(st.data.characters[id].price);
+      return isNaN(pr) || pr<0;
+    });
+    if (badPrice){ toast("أسعار الشخصيات لازم تبقى صفر أو أكتر."); return; }
   }
   S.saving = true;
   var btn = $("saveBtn");
@@ -631,6 +700,7 @@ $("tabs").addEventListener("click", function(e){
   S.tab = t.getAttribute("data-tab");
   $("tabLox").classList.toggle("on", S.tab==="lox");
   $("tabGame").classList.toggle("on", S.tab==="game");
+  $("tabSurvivor").classList.toggle("on", S.tab==="survivor");
   render();
   window.scrollTo(0,0);
 });
@@ -860,6 +930,62 @@ function renderGame(){
       toggleRow("ذهب مضاعف", "اللاعبين يكسبوا ضعف الذهب", "game.events.doubleGold") +
     "</section>";
 }
+/* ================= عرض الناجي ================= */
+function renderSurvivor(){
+  var d = S.survivor.data;
+  var diffs = Object.keys(SURV_DIFF_NAMES).map(function(k){
+    return sliderField(SURV_DIFF_NAMES[k], "survivor.difficulty." + k, 0.25, 3, 0.05);
+  }).join("");
+  var chars = Object.keys(SURV_CHARS).map(function(id){
+    var c = d.characters[id], name = SURV_CHARS[id][0], skill = SURV_CHARS[id][1];
+    var isAsta = id==="asta";
+    return '<div class="char-card">' +
+      '<div class="char-head"><b>' + name + "</b><span>" + skill + "</span></div>" +
+      field("السعر (ذهب)", "survivor.characters." + id + ".price", {type:"number", min:0, ltr:true}) +
+      '<label class="toggle-row' + (isAsta?" disabled":"") + '"><span class="t-txt"><b>إخفاء الشخصية</b><span>' +
+        (isAsta ? "الشخصية الأساسية — ما بتتخفيش" : "مش هتظهر في شاشة الاختيار") + "</span></span>" +
+        '<span class="switch"><input type="checkbox" data-surv-hide="' + id + '"' +
+        (c.hidden?" checked":"") + (isAsta?" disabled":"") +
+        ' aria-label="إخفاء ' + name + '" /><span class="track"></span></span></label>' +
+    "</div>";
+  }).join("");
+  var chapters = Object.keys(SURV_CHAPTERS).map(function(id){
+    var hidden = d.levels.hiddenChapters.indexOf(id)>-1;
+    return '<label class="toggle-row"><span class="t-txt"><b>إخفاء ' + SURV_CHAPTERS[id] + "</b>" +
+      "<span>الفصل ده مش هيظهر في خريطة الليفلات</span></span>" +
+      '<span class="switch"><input type="checkbox" data-surv-chapter="' + id + '"' +
+      (hidden?" checked":"") + ' aria-label="إخفاء ' + SURV_CHAPTERS[id] + '" />' +
+      '<span class="track"></span></span></label>';
+  }).join("");
+  return siteHead("survivor") +
+    secHead("النصوص", "سيب أي خانة فاضية عشان اللعبة تستخدم النص الافتراضي بتاعها.") +
+      '<div style="display:grid;gap:14px">' +
+        field("عنوان اللعبة", "survivor.texts.title", {placeholder:"الافتراضي في اللعبة"}) +
+        field("النص التعريفي", "survivor.texts.subtitle", {type:"textarea", rows:3, placeholder:"الافتراضي في اللعبة"}) +
+        field("إعلان للاعبين", "survivor.texts.announcement", {type:"textarea", rows:2, sub:"سيبه فاضي لو مفيش إعلان"}) +
+      "</div></section>" +
+    secHead("الصعوبة", "1× هي الصعوبة الأصلية. قلّل عشان تسهّل، وزوّد عشان تصعّب.") +
+      '<div style="display:grid;gap:8px">' + diffs + "</div></section>" +
+    secHead("الاقتصاد والذهب", "المضاعفات: 1× يعني زي ما هي، 2× يعني الضعف.") +
+      '<div style="display:grid;gap:8px">' +
+        sliderField("مضاعف الذهب اللي بيكسبه اللاعب", "survivor.economy.goldMultiplier", 0.25, 3, 0.05) +
+        sliderField("مضاعف نقاط الخبرة", "survivor.economy.xpMultiplier", 0.25, 3, 0.05) +
+        sliderField("مضاعف أسعار التطويرات", "survivor.economy.upgradePriceMultiplier", 0.25, 3, 0.05) +
+      "</div>" +
+      '<div class="grid2" style="margin-top:10px">' +
+        field("ذهب البداية للاعب الجديد", "survivor.economy.startingGold", {type:"number", min:0, ltr:true}) +
+      "</div></section>" +
+    secHead("الشخصيات", "سعر فتح كل شخصية بالذهب، وتقدر تخفي أي شخصية ما عدا أستا.") +
+      '<div class="grid2">' + chars + "</div></section>" +
+    secHead("الليفلات والفصول", "لازم يفضل فصل واحد على الأقل ظاهر.") +
+      toggleRow("فتح كل الليفلات", "كل الليفلات تبقى مفتوحة من غير ما تكسب اللي قبلها", "survivor.levels.unlockAll") +
+      chapters +
+    "</section>" +
+    secHead("أحداث خاصة", "") +
+      toggleRow("ذهب مضاعف", "اللاعبين يكسبوا ضعف الذهب", "survivor.events.doubleGold") +
+      toggleRow("خبرة مضاعفة", "اللاعبين يكسبوا ضعف نقاط الخبرة", "survivor.events.doubleXp") +
+    "</section>";
+}
 function render(){
   var key = S.tab, st = S[key];
   if (!st.loaded || !st.data){
@@ -867,7 +993,7 @@ function render(){
       '<span class="spin light"></span><p style="color:var(--muted);margin:14px 0 0">بنحمّل إعدادات ' +
       SITES[key].label + " من GitHub…</p></div>";
   } else {
-    $("tabContent").innerHTML = key==="lox" ? renderLox() : renderGame();
+    $("tabContent").innerHTML = key==="lox" ? renderLox() : (key==="game" ? renderGame() : renderSurvivor());
     /* ربط كل حقل بعنوانه لقارئات الشاشة */
     document.querySelectorAll("#tabContent .field").forEach(function(f){
       var lab = f.querySelector("label");
@@ -891,6 +1017,32 @@ function prodOf(el){
 }
 function onFieldInput(e){
   var el = e.target;
+  if (el.hasAttribute("data-surv-hide") || el.hasAttribute("data-surv-chapter")){
+    if (e.type!=="change") return; /* الـ checkbox بيبعت input وبعدها change */
+    if (el.hasAttribute("data-surv-hide")){
+      var charId = el.getAttribute("data-surv-hide");
+      if (charId==="asta"){ el.checked = false; return; }
+      S.survivor.data.characters[charId].hidden = el.checked;
+    } else {
+      var chapterId = el.getAttribute("data-surv-chapter");
+      var list = S.survivor.data.levels.hiddenChapters;
+      if (el.checked){
+        var visibleLeft = Object.keys(SURV_CHAPTERS).filter(function(id){
+          return list.indexOf(id)===-1;
+        }).length;
+        if (visibleLeft<=1){
+          el.checked = false;
+          toast("لازم يفضل فصل واحد على الأقل ظاهر.");
+          return;
+        }
+        if (list.indexOf(chapterId)===-1) list.push(chapterId);
+      } else {
+        S.survivor.data.levels.hiddenChapters = list.filter(function(id){ return id!==chapterId; });
+      }
+    }
+    refreshDirty();
+    return;
+  }
   if (el.hasAttribute("data-bind")){
     var bind = el.getAttribute("data-bind");
     var key = bind.split(".")[0], path = bind.split(".").slice(1).join(".");
