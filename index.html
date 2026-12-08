@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>لوحة تحكم — Loxura واللعبة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0b0b0d; --bg2:#101013; --panel:#151518; --panel2:#1c1c20;
+    --line:rgba(244,241,234,.10); --line2:rgba(244,241,234,.18);
+    --ink:#f4f1ea; --muted:#a7a29a; --faint:#6f6b64;
+    --gold:#c8a15a; --gold2:#e6c98c; --danger:#ff6b6b; --ok:#4ade80;
+    --bottom-pad:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(800px 420px at 85% -5%,rgba(200,161,90,.12),transparent 60%),var(--bg);
+    color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .latin{font-family:"Archivo",sans-serif}
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
+  a{color:var(--gold2)}
+  .wrap{width:min(860px,100% - 32px);margin-inline:auto}
+
+  /* top bar */
+  .topbar{position:sticky;top:0;z-index:40;background:rgba(11,11,13,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .topbar-in{display:flex;align-items:center;gap:10px;padding:10px 0}
+  .brand-mark{font-family:"Archivo",sans-serif;font-weight:800;letter-spacing:.1em;font-size:17px}
+  .brand-mark em{font-style:normal;color:var(--gold)}
+  .topbar .sp{flex:1}
+  .user-chip{display:none;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);min-width:0}
+  .user-chip img{width:28px;height:28px;border-radius:50%;border:1px solid var(--line2)}
+  .user-chip b{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:99px;border:1px solid transparent;
+    font-weight:700;font-size:15px;padding:11px 22px;transition:transform .15s,background .2s,border-color .2s;text-decoration:none}
+  .btn:active{transform:scale(.97)}
+  .btn-gold{background:var(--gold);color:#171106}
+  .btn-gold:hover{background:var(--gold2)}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+  .btn-ghost:hover{border-color:var(--gold);color:var(--gold2)}
+  .btn-sm{padding:8px 16px;font-size:13.5px;min-height:40px}
+  .btn-danger{background:transparent;color:var(--danger);border-color:rgba(255,107,107,.4)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+
+  /* tabs */
+  .tabs{display:none;gap:8px;padding:0 0 12px}
+  .tab{flex:1;border:1px solid var(--line2);background:var(--panel);color:var(--muted);border-radius:14px;
+    font-size:16px;font-weight:700;padding:12px 8px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .tab.on{background:linear-gradient(180deg,#221c11,#191510);border-color:var(--gold);color:var(--gold2)}
+  .tab .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);display:none}
+  .tab.dirty .dot{display:block}
+
+  main{padding:22px 0 calc(120px + var(--bottom-pad))}
+
+  /* login */
+  .login-card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px 22px;max-width:560px;margin:8px auto}
+  .login-card h1{font-size:24px;margin:0 0 8px;line-height:1.4}
+  .login-card p.sub{color:var(--muted);line-height:1.8;margin:0 0 20px;font-size:15px}
+  .steps{margin:0 0 20px;padding:0;list-style:none;counter-reset:st;display:grid;gap:12px}
+  .steps li{counter-increment:st;display:flex;gap:12px;line-height:1.75;font-size:15px;color:var(--ink)}
+  .steps li::before{content:counter(st);flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--gold);
+    color:var(--gold2);display:grid;place-items:center;font-size:13px;font-weight:700;margin-top:2px}
+  .steps code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:13.5px;direction:ltr;display:inline-block}
+  .token-row{display:grid;gap:10px}
+  .preview-link{display:block;text-align:center;margin-top:16px;font-size:14px;color:var(--muted);background:none;border:none;width:100%;text-decoration:underline;text-underline-offset:4px}
+
+  /* forms */
+  .sec{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 18px;margin-bottom:16px}
+  .sec>h2{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+  .sec>h2 svg{color:var(--gold);flex:none}
+  .sec>p.hint{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:560px){.grid2{grid-template-columns:1fr}}
+  .field{display:grid;gap:6px}
+  .field label{font-size:13.5px;font-weight:600;color:var(--muted)}
+  .field .sub{font-size:12px;color:var(--faint);font-weight:400}
+  .inp{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:12px;padding:11px 14px;min-height:46px;outline:none}
+  .inp:focus{border-color:var(--gold)}
+  textarea.inp{resize:vertical;line-height:1.7}
+  select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23c8a15a' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 14px center;padding-left:38px}
+  .ltr{direction:ltr;text-align:left}
+
+  .color-row{display:flex;gap:10px;align-items:stretch}
+  .color-row input[type=color]{width:54px;min-height:46px;border:1px solid var(--line2);border-radius:12px;background:var(--bg2);padding:4px;cursor:pointer;flex:none}
+  .color-row .inp{flex:1}
+
+  .slider-row{display:grid;gap:4px}
+  .slider-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .slider-head label{font-size:14.5px;font-weight:600}
+  .slider-val{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 10px;font-weight:700;color:var(--gold2);direction:ltr;font-size:14px;min-width:58px;text-align:center}
+  input[type=range]{width:100%;height:40px;accent-color:var(--gold);cursor:pointer;margin:0;direction:ltr}
+  .slider-scale{display:flex;justify-content:space-between;color:var(--faint);font-size:11.5px;direction:ltr;margin-top:-6px}
+
+  .toggle-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer;min-height:52px}
+  .toggle-row:last-child{border-bottom:none}
+  .toggle-row .t-txt{flex:1}
+  .toggle-row .t-txt b{display:block;font-size:15px;font-weight:600}
+  .toggle-row .t-txt span{font-size:12.5px;color:var(--muted)}
+  .switch{position:relative;flex:none}
+  .switch input{position:absolute;opacity:0;width:52px;height:44px;margin:0;cursor:pointer;inset:-6px 0}
+  .switch .track{display:block;width:52px;height:30px;border-radius:99px;background:var(--panel2);border:1px solid var(--line2);transition:background .2s}
+  .switch .track::after{content:"";display:block;width:24px;height:24px;border-radius:50%;background:var(--muted);margin:2px;transition:transform .2s,background .2s}
+  .switch input:checked + .track{background:rgba(200,161,90,.35);border-color:var(--gold)}
+  .switch input:checked + .track::after{transform:translateX(-22px);background:var(--gold2)}
+  .switch input:focus-visible + .track{outline:2px solid var(--gold);outline-offset:2px}
+
+  /* products */
+  .prod{border:1px solid var(--line);border-radius:16px;background:var(--bg2);margin-bottom:12px;overflow:hidden}
+  .prod.hidden-prod{opacity:.55}
+  .prod-head{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;color:var(--ink);padding:12px 14px;text-align:right}
+  .prod-thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--panel2);border:1px solid var(--line);flex:none}
+  .prod-head .ph-txt{flex:1;min-width:0}
+  .prod-head .ph-txt b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prod-head .ph-txt span{font-size:13px;color:var(--muted)}
+  .badge{font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 10px;background:rgba(200,161,90,.16);color:var(--gold2);border:1px solid rgba(200,161,90,.4);flex:none}
+  .badge.off{background:var(--panel2);color:var(--muted);border-color:var(--line2)}
+  .prod-head .chev{color:var(--faint);transition:transform .2s;flex:none}
+  .prod.open .chev{transform:rotate(180deg)}
+  .prod-body{display:none;padding:4px 14px 16px;border-top:1px solid var(--line)}
+  .prod.open .prod-body{display:block}
+  .prod-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);display:grid;place-items:center;flex:none}
+  .icon-btn[disabled]{opacity:.35}
+  .sizes{display:grid;gap:8px}
+  .size-row{display:flex;gap:8px;align-items:center}
+  .size-row .inp{flex:1}
+  .size-row .lbl{font-size:12.5px;color:var(--faint);width:44px;flex:none}
+  .img-preview{width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--line);background:var(--panel2)}
+  .img-row{display:flex;gap:8px;align-items:center}
+  .img-row img{width:46px;height:46px;border-radius:10px;object-fit:cover;border:1px solid var(--line);background:var(--panel2);flex:none}
+  .img-row .inp{flex:1}
+  .mini-head{font-size:14px;font-weight:700;margin:18px 0 10px;color:var(--gold2)}
+  .upload-btn{position:relative;overflow:hidden}
+  .upload-btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+  .site-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .site-head h2{font-size:21px;margin:0;flex:1;min-width:160px}
+  .site-head .repo{font-size:12.5px;color:var(--faint);direction:ltr;display:block;font-weight:400;margin-top:2px}
+  .banner{border-radius:14px;padding:13px 16px;font-size:14.5px;line-height:1.75;margin-bottom:16px;border:1px solid}
+  .banner.warn{background:rgba(200,161,90,.10);border-color:rgba(200,161,90,.45);color:var(--gold2)}
+  .banner.err{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.45);color:#ffb3b3}
+  .banner.ok{background:rgba(74,222,128,.08);border-color:rgba(74,222,128,.4);color:#a7f3c9}
+  .banner a{font-weight:700}
+
+  /* save bar */
+  .savebar{position:fixed;inset-inline:0;bottom:0;z-index:45;background:rgba(11,11,13,.92);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);padding:12px 0 calc(12px + var(--bottom-pad));display:none}
+  .savebar-in{display:flex;gap:10px;align-items:center}
+  .savebar .state{flex:1;font-size:13.5px;color:var(--muted);min-width:0}
+  .savebar .state b{color:var(--gold2)}
+
+  /* modal + toast */
+  .overlay{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center}
+  .overlay.on{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line2);border-radius:22px 22px 0 0;width:min(640px,100%);max-height:88vh;
+    overflow:auto;padding:22px 20px calc(22px + var(--bottom-pad))}
+  @media (min-width:640px){.overlay{align-items:center}.modal{border-radius:22px}}
+  .modal h3{margin:0 0 10px;font-size:19px}
+  .modal p{color:var(--muted);line-height:1.8;margin:0 0 18px}
+  .modal .acts{display:flex;gap:10px;flex-wrap:wrap}
+  .modal .acts .btn{flex:1}
+  .json-box{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;direction:ltr;text-align:left;
+    font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow:auto;margin-bottom:16px}
+  .toast{position:fixed;inset-inline:16px;bottom:calc(96px + var(--bottom-pad));z-index:70;background:var(--ink);color:#141414;
+    border-radius:16px;padding:14px 18px;font-size:15px;font-weight:600;line-height:1.7;box-shadow:0 18px 50px rgba(0,0,0,.55);
+    opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .25s,transform .25s;max-width:560px;margin-inline:auto}
+  .toast.on{opacity:1;pointer-events:auto;transform:none}
+  .toast a{color:#7a5a1e;font-weight:800}
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(23,17,6,.35);border-top-color:#171106;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px}
+  .spin.light{border-color:rgba(244,241,234,.3);border-top-color:var(--gold2)}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="topbar-in">
+      <div class="brand-mark">LOX<em>URA</em> <span style="color:var(--faint);font-family:'IBM Plex Sans Arabic';letter-spacing:0;font-weight:600;font-size:14px">+ اللعبة</span></div>
+      <div class="sp"></div>
+      <div class="user-chip" id="userChip"><img id="userAvatar" alt="" /><b id="userName"></b></div>
+      <button class="btn btn-ghost btn-sm hidden" id="logoutBtn">تسجيل خروج</button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab on" id="tabLox" data-tab="lox"><span class="dot"></span>موقع Loxura</button>
+      <button class="tab" id="tabGame" data-tab="game"><span class="dot"></span>لعبة أستا</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- LOGIN -->
+  <section id="loginView">
+    <div class="login-card">
+      <h1>لوحة تحكمك الخاصة</h1>
+      <p class="sub">من هنا تعدّل منتجات ونصوص وألوان موقع <span class="latin">Loxura</span> وإعدادات لعبة «أستا ونجوم الليل»، وتدوس حفظ، والتعديل يظهر على الموقع الحقيقي خلال دقيقة تقريبًا.</p>
+      <p class="sub" style="margin-bottom:12px"><b style="color:var(--ink)">أول مرة بس:</b> اعمل مفتاح دخول من حساب GitHub بتاعك:</p>
+      <ol class="steps">
+        <li><span>افتح <a href="https://github.com/settings/tokens/new?scopes=public_repo&amp;description=Control%20Panel" target="_blank" rel="noopener">صفحة عمل المفتاح على GitHub</a> وسجّل دخولك لو طلب.</span></li>
+        <li><span>اكتب اسم للمفتاح زي <code>Control Panel</code> واختار مدة صلاحية طويلة (أو <code>No expiration</code>).</span></li>
+        <li><span>علّم على صلاحية <code>public_repo</code> بس، وسيب الباقي فاضي.</span></li>
+        <li><span>دوس <code>Generate token</code> وانسخ المفتاح اللي هيظهر (بيبدأ بـ <code>ghp_</code>).</span></li>
+        <li><span>الزقه هنا ودوس «دخول». المفتاح بيتحفظ على جهازك ده بس، ومحدش غيرك يقدر يعدّل.</span></li>
+      </ol>
+      <div class="token-row">
+        <div class="field">
+          <label for="tokenInput">مفتاح GitHub</label>
+          <input class="inp ltr" id="tokenInput" type="password" placeholder="ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        <button class="btn btn-gold" id="loginBtn">دخول</button>
+        <div class="banner err hidden" id="loginErr" style="margin:0"></div>
+      </div>
+      <button class="preview-link" id="previewBtn">أو شوف اللوحة بالبيانات الافتراضية من غير تسجيل (الحفظ مقفول)</button>
+    </div>
+  </section>
+
+  <!-- EDITOR -->
+  <section id="editorView" class="hidden">
+    <div id="tabContent"></div>
+  </section>
+</main>
+
+<div class="savebar" id="savebar">
+  <div class="wrap savebar-in">
+    <div class="state" id="saveState"></div>
+    <button class="btn btn-ghost btn-sm" id="jsonBtn">عرض JSON</button>
+    <button class="btn btn-ghost btn-sm" id="revertBtn">تراجع</button>
+    <button class="btn btn-gold" id="saveBtn">حفظ</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+    <div class="json-box hidden" id="modalJson"></div>
+    <div class="acts" id="modalActs"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= الإعدادات ================= */
+var SITES = {
+  lox:  { repo:"loxura-eg/loxura-eg.github.io", file:"config.json",
+          url:"https://loxura-eg.github.io/", label:"موقع Loxura",
+          saveMsg:"تحديث إعدادات Loxura من لوحة التحكم" },
+  game: { repo:"mo7ammedwaheed/asta-game", file:"game-config.json",
+          url:"https://mo7ammedwaheed.github.io/asta-game/", label:"لعبة أستا ونجوم الليل",
+          saveMsg:"تحديث إعدادات اللعبة من لوحة التحكم" }
+};
+var TOKEN_KEY = "control-panel-github-token";
+
+function sizes(stock){ return [40,41,42,43,44,45].map(function(s,i){ return {size:s, stock:stock[i]||0}; }); }
+var LOX_DEFAULT = {
+  brand:{ name:"LOXURA", slogan:"STEP IN STYLE", whatsapp:"201066755482", instagram:"mo7ammedwaheed" },
+  colors:{ gold:"#c8a15a", background:"#0b0b0d", text:"#f4f1ea", accent:"#e6c98c" },
+  texts:{
+    announcement:"الإطلاق قريبًا — الموديلات والأسعار المعروضة تجريبية لحد ما ننزل بالكوليكشن الرسمي",
+    heroTitle:"خطوتك بتتكلم قبل ما تتكلم إنت",
+    heroSubtitle:"كوتشيات متصممة بتفاصيل مدروسة وخامات تليق بيك، عشان كل خطوة تبقى واثقة ومريحة طول اليوم. اختار موديلك ومقاسك، واطلب على واتساب في ثواني.",
+    dropTitle:"بليز BLAZE — اللون اللي مايعديش",
+    footer:"براند كوتشيات بريميوم، معمول للي بيهتم بالتفاصيل وبيحب خطوته تبقى واثقة."
+  },
+  drop:{ enabled:true, day:5, time:"20:00" },
+  products:[
+    { id:"aura", name:"أورا وايت", category:"classic", price:2499, oldPrice:2999, color:"#f4f1ea",
+      image:"assets/white.jpg", images:[], isNew:true, hidden:false, sizes:sizes([6,4,3,8,5,2]),
+      description:"أبيض نضيف يليق على كل حاجة في دولابك. جلد ناعم ونعل مريح، القطعة الأساسية اللي لازم تبقى عندك." },
+    { id:"noir", name:"نوار", category:"classic", price:2699, oldPrice:0, color:"#1a1a1e",
+      image:"assets/black.jpg", images:[], isNew:false, hidden:false, sizes:sizes([4,2,7,3,6,9]),
+      description:"أسود بالكامل بحضور هادي وفخم. اختيارك لما عايز تبان شيك من غير ما تعمل مجهود." },
+    { id:"crimson", name:"كريمسون", category:"street", price:2899, oldPrice:3399, color:"#c81e2b",
+      image:"assets/red.jpg", images:[], isNew:false, hidden:false, sizes:sizes([2,5,3,4,2,6]),
+      description:"أحمر ناري ونعل ضخم يخطف العين. كريمسون معمول للي بيحب يبقى ملفت في أي مكان يدخله." },
+    { id:"cobalt", name:"كوبالت", category:"running", price:2599, oldPrice:0, color:"#2563eb",
+      image:"assets/blue.jpg", images:[], isNew:false, hidden:false, sizes:sizes([8,6,4,2,7,3]),
+      description:"أزرق كهربائي خفيف على الرجل وثابت في الحركة. صاحبك في الجري والمشاوير الطويلة." },
+    { id:"verde", name:"فيردي", category:"street", price:2399, oldPrice:2799, color:"#1e9e57",
+      image:"assets/green.jpg", images:[], isNew:true, hidden:false, sizes:sizes([3,7,5,6,2,4]),
+      description:"أخضر جريء بروح ستريت ونعل عريض مريح. ستايل مختلف يكسر ملل الألوان المعتادة." },
+    { id:"stone", name:"ستون", category:"classic", price:2299, oldPrice:0, color:"#8a8a8a",
+      image:"assets/grey.jpg", images:[], isNew:false, hidden:false, sizes:sizes([9,5,6,4,3,2]),
+      description:"رمادي شمواه هادي وأنيق، بيليق على الجينز والكاجوال ويديك لوك نضيف طول اليوم." },
+    { id:"blaze", name:"بليز", category:"running", price:2999, oldPrice:3499, color:"#f97316",
+      image:"assets/orange.jpg", images:[], isNew:true, hidden:false, sizes:sizes([2,3,2,5,4,3]),
+      description:"برتقالي ناري ونعل منحوت بشكل مستقبلي. أجرأ موديل في الكوليكشن، وللي يقدر عليه بس." }
+  ]
+};
+var GAME_DEFAULT = {
+  version:1,
+  texts:{
+    title:"أستا ونجوم الليل",
+    subtitle:"الظلال سرقت نجوم السما وخبّتها في الضلمة. اختار شخصيتك وطور اللعب، اجمع الذهب والبلورات، طوّر قدراتك، ورجّع النجوم.",
+    announcement:""
+  },
+  colors:{ accent:"#ffd97a", background:"#070b1d" },
+  economy:{
+    goldMultiplier:1, startingGold:0, shopPriceMultiplier:1,
+    characterPrices:{ asta:0, luna:350, barq:500, sakhr:650, nada:800, shadow:1400 }
+  },
+  difficulty:{
+    enemyHealthMultiplier:1, enemySpeedMultiplier:1, enemyDamageMultiplier:1,
+    spawnRateMultiplier:1, playerDamageMultiplier:1, playerHealthMultiplier:1
+  },
+  modes:{ story:true, endless:true, gold:true, survival:true, bossrush:true, nightmare:true },
+  characters:{ asta:true, luna:true, barq:true, sakhr:true, nada:true, shadow:true },
+  events:{ doubleGold:false }
+};
+var CHAR_NAMES = { asta:"أستا", luna:"لونا", barq:"برق", sakhr:"صخر", nada:"ندى", shadow:"الشبح" };
+var MODE_NAMES = {
+  story:["المغامرة","10 موجات وزعماء"], endless:["بلا نهاية","موجات ما بتخلصش"],
+  gold:["حمّى الذهب","ذهب في كل حتة"], survival:["الحصار","ظلال بتزيد من غير توقف"],
+  bossrush:["مواجهة الزعماء","زعماء ورا بعض"], nightmare:["الكابوس","أصعب تحدي"]
+};
+var DIFF_NAMES = {
+  enemyHealthMultiplier:"صحة الأعداء", enemySpeedMultiplier:"سرعة الأعداء",
+  enemyDamageMultiplier:"ضرر الأعداء", spawnRateMultiplier:"معدل ظهور الأعداء",
+  playerDamageMultiplier:"ضرر اللاعب", playerHealthMultiplier:"صحة اللاعب"
+};
+var CATS = { classic:"كلاسيك", street:"ستريت", running:"جري ورياضة" };
+var DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+
+/* ================= الحالة ================= */
+var S = {
+  token:"", user:null, preview:false, tab:"lox", saving:false,
+  lox:{ data:null, orig:null, sha:null, exists:false, loaded:false, error:"" },
+  game:{ data:null, orig:null, sha:null, exists:false, loaded:false, error:"" }
+};
+var openProds = {}; /* _uid -> true */
+var uidSeq = 1;
+
+/* ================= أدوات ================= */
+function $(id){ return document.getElementById(id); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function isObj(v){ return v && typeof v==="object" && !Array.isArray(v); }
+/* دمج: القيم المحفوظة تكسب، وأي مفاتيح زيادة تفضل زي ما هي */
+function deepMerge(def, saved){
+  if (!isObj(def) || !isObj(saved)) return saved===undefined ? clone(def) : clone(saved);
+  var out = clone(saved);
+  Object.keys(def).forEach(function(k){
+    if (out[k]===undefined) out[k] = clone(def[k]);
+    else if (isObj(def[k]) && isObj(out[k])) out[k] = deepMerge(def[k], out[k]);
+  });
+  return out;
+}
+function b64encodeUtf8(str){
+  var bytes = new TextEncoder().encode(str), bin = "";
+  for (var i=0;i<bytes.length;i+=0x8000)
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+  return btoa(bin);
+}
+function b64decodeUtf8(b64){
+  var bin = atob(String(b64).replace(/\s/g,"")), bytes = new Uint8Array(bin.length);
+  for (var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function bytesToB64(buf){
+  var bytes = new Uint8Array(buf), bin = "";
+  for (var i=0;i<bytes.length;i+=0x8000)
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+  return btoa(bin);
+}
+var toastTimer = null;
+function toast(html, ms){
+  var t = $("toast"); t.innerHTML = html; t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("on"); }, ms||4200);
+}
+function showModal(title, body, acts, jsonText){
+  $("modalTitle").textContent = title;
+  $("modalBody").innerHTML = body || "";
+  var jb = $("modalJson");
+  if (jsonText){ jb.textContent = jsonText; jb.classList.remove("hidden"); }
+  else jb.classList.add("hidden");
+  var box = $("modalActs"); box.innerHTML = "";
+  (acts||[{label:"تمام"}]).forEach(function(a){
+    var b = document.createElement("button");
+    b.className = "btn " + (a.cls||"btn-ghost"); b.textContent = a.label;
+    b.onclick = function(){ closeModal(); if (a.fn) a.fn(); };
+    box.appendChild(b);
+  });
+  $("overlay").classList.add("on");
+}
+function closeModal(){ $("overlay").classList.remove("on"); }
+$("overlay").addEventListener("click", function(e){ if (e.target===this) closeModal(); });
+
+/* ================= GitHub API ================= */
+function gh(path, opts){
+  opts = opts || {};
+  var headers = { "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28" };
+  if (S.token) headers["Authorization"] = "Bearer " + S.token;
+  if (opts.body) headers["Content-Type"] = "application/json";
+  return fetch("https://api.github.com" + path, {
+    method: opts.method || "GET", headers: headers,
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  }).then(function(res){
+    return res.text().then(function(txt){
+      var data = null; try { data = txt ? JSON.parse(txt) : null; } catch(e){}
+      if (!res.ok){
+        var err = new Error((data && data.message) || ("HTTP " + res.status));
+        err.status = res.status; throw err;
+      }
+      return data;
+    });
+  });
+}
+function errText(e){
+  if (e.status===401) return "المفتاح مش صالح أو صلاحيته خلصت. اعمل مفتاح جديد والزقه تاني.";
+  if (e.status===403) return "GitHub رفض الطلب — اتأكد إن المفتاح عليه صلاحية public_repo.";
+  if (e.status===404) return "مش لاقي الملف أو المستودع. اتأكد إن المفتاح بتاع نفس الحساب.";
+  if (e.status===409 || e.status===422) return "الملف اتغيّر من مكان تاني. حدّث الصفحة وحاول تاني.";
+  return "حصلت مشكلة في الاتصال بـ GitHub (" + esc(e.message) + "). جرّب تاني.";
+}
+
+/* ================= تسجيل الدخول ================= */
+function setLoggedIn(user){
+  S.user = user;
+  $("userChip").style.display = "flex";
+  $("userName").textContent = user.login;
+  if (user.avatar_url){ $("userAvatar").src = user.avatar_url; $("userAvatar").style.display = ""; }
+  else { $("userAvatar").removeAttribute("src"); $("userAvatar").style.display = "none"; }
+  window.scrollTo(0,0);
+  $("logoutBtn").classList.remove("hidden");
+  $("loginView").classList.add("hidden");
+  $("editorView").classList.remove("hidden");
+  $("tabs").style.display = "flex";
+  $("savebar").style.display = "block";
+}
+function setLoggedOut(){
+  S.token = ""; S.user = null; S.preview = false;
+  try { localStorage.removeItem(TOKEN_KEY); } catch(e){}
+  $("userChip").style.display = "none";
+  $("logoutBtn").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+  $("editorView").classList.add("hidden");
+  $("tabs").style.display = "none";
+  $("savebar").style.display = "none";
+}
+function login(token, silent){
+  S.token = token;
+  return gh("/user").then(function(user){
+    try { localStorage.setItem(TOKEN_KEY, token); } catch(e){}
+    setLoggedIn(user);
+    return loadAll();
+  }).catch(function(e){
+    S.token = "";
+    if (!silent){
+      var box = $("loginErr");
+      box.textContent = errText(e); box.classList.remove("hidden");
+    } else setLoggedOut();
+    throw e;
+  });
+}
+$("loginBtn").addEventListener("click", function(){
+  var token = $("tokenInput").value.trim();
+  $("loginErr").classList.add("hidden");
+  if (!token){ $("loginErr").textContent = "الزق المفتاح الأول."; $("loginErr").classList.remove("hidden"); return; }
+  var btn = this; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> بنتحقق…';
+  login(token).catch(function(){}).then(function(){
+    btn.disabled = false; btn.textContent = "دخول";
+  });
+});
+$("tokenInput").addEventListener("keydown", function(e){
+  if (e.key==="Enter") $("loginBtn").click();
+});
+$("logoutBtn").addEventListener("click", function(){
+  showModal("تسجيل الخروج؟", "المفتاح هيتمسح من الجهاز ده، وهتحتاج تلزقه تاني عشان تعدّل.",
+    [{label:"إلغاء"}, {label:"تسجيل خروج", cls:"btn-danger", fn:setLoggedOut}]);
+});
+$("previewBtn").addEventListener("click", function(){
+  S.preview = true;
+  setLoggedIn({ login:"معاينة", avatar_url:"" });
+  $("userAvatar").style.display = "none";
+  ["lox","game"].forEach(function(k){
+    S[k].data = normalize(k, clone(k==="lox"?LOX_DEFAULT:GAME_DEFAULT));
+    S[k].orig = clone(S[k].data); S[k].loaded = true; S[k].exists = false; S[k].error = "";
+  });
+  render();
+});
+</script>
+
+<script>
+"use strict";
+/* ================= تحميل وحفظ الإعدادات ================= */
+function normalize(key, data){
+  if (key==="lox"){
+    if (!Array.isArray(data.products)) data.products = [];
+    data.products.forEach(function(p){
+      if (!Array.isArray(p.images)) p.images = [];
+      if (!Array.isArray(p.sizes)) p.sizes = sizes([0,0,0,0,0,0]);
+      if (!p._uid) p._uid = "p" + (uidSeq++);
+    });
+  }
+  return data;
+}
+function loadOne(key){
+  var site = SITES[key], st = S[key];
+  st.loaded = false; st.error = "";
+  return gh("/repos/" + site.repo + "/contents/" + site.file).then(function(res){
+    var parsed = JSON.parse(b64decodeUtf8(res.content));
+    st.sha = res.sha; st.exists = true;
+    st.data = normalize(key, deepMerge(key==="lox"?LOX_DEFAULT:GAME_DEFAULT, parsed));
+    st.orig = clone(st.data); st.loaded = true;
+  }).catch(function(e){
+    if (e.status===404){
+      st.sha = null; st.exists = false;
+      st.data = normalize(key, clone(key==="lox"?LOX_DEFAULT:GAME_DEFAULT));
+      st.orig = clone(st.data); st.loaded = true;
+    } else {
+      st.error = errText(e); st.loaded = true;
+      st.data = normalize(key, clone(key==="lox"?LOX_DEFAULT:GAME_DEFAULT));
+      st.orig = clone(st.data);
+    }
+  });
+}
+function loadAll(){
+  render();
+  return Promise.all([loadOne("lox"), loadOne("game")]).then(render);
+}
+function serialize(key){
+  var out = clone(S[key].data);
+  if (key==="lox") out.products.forEach(function(p){ delete p._uid; });
+  return out;
+}
+function isDirty(key){
+  if (!S[key].data) return false;
+  return JSON.stringify(serialize(key)) !== JSON.stringify((function(){
+    var o = clone(S[key].orig);
+    if (key==="lox" && o.products) o.products.forEach(function(p){ delete p._uid; });
+    return o;
+  })());
+}
+function refreshDirty(){
+  ["lox","game"].forEach(function(k){
+    $(k==="lox"?"tabLox":"tabGame").classList.toggle("dirty", isDirty(k));
+  });
+  var key = S.tab, st = S[key], dirty = isDirty(key);
+  var state = $("saveState"), btn = $("saveBtn");
+  if (S.preview){
+    state.innerHTML = "معاينة — الحفظ مقفول";
+    btn.disabled = true; $("revertBtn").disabled = !dirty;
+  } else if (st.error){
+    state.innerHTML = "في مشكلة في تحميل الإعدادات";
+    btn.disabled = true; $("revertBtn").disabled = true;
+  } else if (dirty){
+    state.innerHTML = "<b>تعديلات مش محفوظة</b>";
+    btn.disabled = S.saving; $("revertBtn").disabled = S.saving;
+  } else if (!st.exists){
+    state.innerHTML = "الملف لسه مش موجود — الحفظ هيعمله";
+    btn.disabled = S.saving; $("revertBtn").disabled = true;
+  } else {
+    state.innerHTML = "كل حاجة محفوظة";
+    btn.disabled = true; $("revertBtn").disabled = true;
+  }
+}
+function save(key){
+  var site = SITES[key], st = S[key];
+  if (key==="lox"){
+    var ids = {}, bad = null;
+    st.data.products.forEach(function(p){
+      if (!p.id || !String(p.id).trim()) bad = "في منتج من غير معرّف (id).";
+      else if (ids[p.id]) bad = "المعرّف «" + p.id + "» متكرر في أكتر من منتج.";
+      ids[p.id] = true;
+      if (!p.name || !String(p.name).trim()) bad = "في منتج من غير اسم.";
+    });
+    if (bad){ toast(esc(bad)); return; }
+  }
+  S.saving = true;
+  var btn = $("saveBtn");
+  btn.innerHTML = '<span class="spin"></span> بنحفظ…';
+  refreshDirty();
+  var payload = function(sha){
+    var body = { message: site.saveMsg,
+      content: b64encodeUtf8(JSON.stringify(serialize(key), null, 2) + "\n") };
+    if (sha) body.sha = sha;
+    return body;
+  };
+  var put = function(sha){
+    return gh("/repos/" + site.repo + "/contents/" + site.file,
+      { method:"PUT", body: payload(sha) });
+  };
+  put(st.sha).catch(function(e){
+    if (e.status===409 || e.status===422){
+      /* الملف اتغيّر: هات أحدث sha وحاول مرة كمان */
+      return gh("/repos/" + site.repo + "/contents/" + site.file)
+        .then(function(res){ return put(res.sha); });
+    }
+    throw e;
+  }).then(function(res){
+    st.sha = res.content.sha; st.exists = true;
+    st.orig = clone(st.data);
+    toast("اتحفظ — هيظهر على " + esc(site.label) + " خلال دقيقة تقريبًا. " +
+      '<a href="' + site.url + '" target="_blank" rel="noopener">افتح الموقع</a>', 7000);
+  }).catch(function(e){
+    toast(errText(e), 6000);
+  }).then(function(){
+    S.saving = false; btn.textContent = "حفظ"; refreshDirty();
+  });
+}
+$("saveBtn").addEventListener("click", function(){ if (!S.preview) save(S.tab); });
+$("revertBtn").addEventListener("click", function(){
+  var key = S.tab;
+  showModal("تراجع عن التعديلات؟", "كل التعديلات اللي لسه ما اتحفظتش في " + SITES[key].label + " هتتمسح وترجع لآخر نسخة محفوظة.",
+    [{label:"إلغاء"}, {label:"تراجع", cls:"btn-danger", fn:function(){
+      S[key].data = clone(S[key].orig); render();
+      toast("رجعنا لآخر نسخة محفوظة.");
+    }}]);
+});
+$("jsonBtn").addEventListener("click", function(){
+  var key = S.tab;
+  showModal("JSON — " + SITES[key].file, "دي النسخة اللي هتتحفظ في المستودع " + SITES[key].repo + ".",
+    [{label:"نسخ JSON", cls:"btn-gold", fn:function(){
+       var txt = JSON.stringify(serialize(key), null, 2);
+       if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ toast("اتنسخ."); });
+     }}, {label:"إغلاق"}],
+    JSON.stringify(serialize(key), null, 2));
+});
+$("tabs").addEventListener("click", function(e){
+  var t = e.target.closest(".tab"); if (!t) return;
+  S.tab = t.getAttribute("data-tab");
+  $("tabLox").classList.toggle("on", S.tab==="lox");
+  $("tabGame").classList.toggle("on", S.tab==="game");
+  render();
+  window.scrollTo(0,0);
+});
+
+/* ================= مكوّنات الحقول ================= */
+function getPath(obj, path){
+  return path.split(".").reduce(function(o,k){ return o==null?undefined:o[k]; }, obj);
+}
+function setPath(obj, path, val){
+  var parts = path.split("."), last = parts.pop();
+  var target = parts.reduce(function(o,k){ return o[k]; }, obj);
+  target[last] = val;
+}
+function field(label, bind, opts){
+  opts = opts || {};
+  var v = getPath(S[bind.split(".")[0]].data, bind.split(".").slice(1).join("."));
+  var input;
+  if (opts.type==="textarea")
+    input = '<textarea class="inp" rows="' + (opts.rows||3) + '" data-bind="' + bind + '">' + esc(v) + "</textarea>";
+  else
+    input = '<input class="inp' + (opts.ltr?" ltr":"") + '" type="' + (opts.type||"text") + '"' +
+      (opts.min!=null?' min="' + opts.min + '"':"") + (opts.step?' step="' + opts.step + '"':"") +
+      (opts.placeholder?' placeholder="' + esc(opts.placeholder) + '"':"") +
+      ' data-bind="' + bind + '" value="' + esc(v) + '" />';
+  return '<div class="field"><label>' + label +
+    (opts.sub?' <span class="sub">' + opts.sub + "</span>":"") + "</label>" + input + "</div>";
+}
+function colorField(label, bind){
+  var v = getPath(S[bind.split(".")[0]].data, bind.split(".").slice(1).join(".")) || "#000000";
+  var hex = /^#[0-9a-fA-F]{6}$/.test(v) ? v : "#000000";
+  return '<div class="field"><label>' + label + '</label><div class="color-row">' +
+    '<input type="color" data-bind="' + bind + '" value="' + hex + '" aria-label="' + esc(label) + '" />' +
+    '<input class="inp ltr" type="text" data-bind="' + bind + '" value="' + esc(v) + '" spellcheck="false" />' +
+    "</div></div>";
+}
+function sliderField(label, bind, min, max, step){
+  var v = getPath(S[bind.split(".")[0]].data, bind.split(".").slice(1).join("."));
+  return '<div class="slider-row"><div class="slider-head"><label>' + label + "</label>" +
+    '<span class="slider-val" data-val-for="' + bind + '">' + Number(v).toFixed(2) + "×</span></div>" +
+    '<input type="range" min="' + min + '" max="' + max + '" step="' + step + '" data-bind="' + bind + '" value="' + v + '" aria-label="' + esc(label) + '" />' +
+    '<div class="slider-scale"><span>' + min + '×</span><span>1×</span><span>' + max + "×</span></div></div>";
+}
+function toggleRow(label, sub, bind){
+  var v = getPath(S[bind.split(".")[0]].data, bind.split(".").slice(1).join("."));
+  return '<label class="toggle-row"><span class="t-txt"><b>' + label + "</b>" +
+    (sub?"<span>" + sub + "</span>":"") + '</span>' +
+    '<span class="switch"><input type="checkbox" data-bind="' + bind + '"' + (v?" checked":"") +
+    ' aria-label="' + esc(label) + '" /><span class="track"></span></span></label>';
+}
+function secHead(title, hint){
+  return '<section class="sec"><h2>' + title + "</h2>" +
+    (hint?'<p class="hint">' + hint + "</p>":"");
+}
+function siteHead(key){
+  var site = SITES[key], st = S[key];
+  var html = '<div class="site-head"><h2>' + site.label +
+    '<span class="repo">' + site.repo + " / " + site.file + "</span></h2>" +
+    '<a class="btn btn-ghost btn-sm" href="' + site.url + '" target="_blank" rel="noopener">فتح الموقع</a></div>';
+  if (S.preview)
+    html += '<div class="banner warn">دي معاينة بالبيانات الافتراضية. سجّل دخولك بالمفتاح عشان تعدّل وتحفظ على الموقع الحقيقي.</div>';
+  else if (st.error)
+    html += '<div class="banner err">' + st.error + ' <button class="btn btn-ghost btn-sm" data-act="reload" style="margin-inline-start:8px">حاول تاني</button></div>';
+  else if (!st.exists)
+    html += '<div class="banner warn">ملف الإعدادات لسه مش موجود في المستودع، فدي القيم الافتراضية. أول ما تدوس «حفظ» الملف هيتعمل والموقع هيقرأ منه.</div>';
+  return html;
+}
+</script>
+
+<script>
+"use strict";
+/* ================= عرض Loxura ================= */
+function imgSrc(path){
+  if (!path) return "";
+  if (/^(https?:|data:)/.test(path)) return path;
+  return SITES.lox.url + path.replace(/^\//,"");
+}
+function prodCard(p, i){
+  var open = !!openProds[p._uid];
+  var catOpts = Object.keys(CATS).map(function(c){
+    return '<option value="' + c + '"' + (p.category===c?" selected":"") + ">" + CATS[c] + "</option>";
+  }).join("");
+  var sizesHtml = p.sizes.map(function(s, si){
+    return '<div class="size-row"><span class="lbl">مقاس</span>' +
+      '<input class="inp ltr" type="number" min="0" data-sf="size" data-si="' + si + '" value="' + esc(s.size) + '" aria-label="المقاس" />' +
+      '<span class="lbl">المخزون</span>' +
+      '<input class="inp ltr" type="number" min="0" data-sf="stock" data-si="' + si + '" value="' + esc(s.stock) + '" aria-label="المخزون" />' +
+      '<button class="icon-btn" data-act="del-size" data-si="' + si + '" aria-label="احذف المقاس">✕</button></div>';
+  }).join("");
+  var imagesHtml = p.images.map(function(im, ii){
+    return '<div class="img-row"><img src="' + esc(imgSrc(im)) + '" alt="" onerror="this.style.visibility=\'hidden\'" />' +
+      '<input class="inp ltr" type="text" data-imgidx="' + ii + '" value="' + esc(im) + '" spellcheck="false" aria-label="رابط صورة إضافية" />' +
+      '<button class="icon-btn" data-act="del-img" data-ii="' + ii + '" aria-label="احذف الصورة">✕</button></div>';
+  }).join("");
+  return '<article class="prod' + (open?" open":"") + (p.hidden?" hidden-prod":"") + '" data-pidx="' + i + '">' +
+    '<button class="prod-head" data-act="toggle-prod" aria-expanded="' + open + '">' +
+      '<img class="prod-thumb" src="' + esc(imgSrc(p.image)) + '" alt="" onerror="this.style.visibility=\'hidden\'" />' +
+      '<span class="ph-txt"><b>' + esc(p.name||"منتج من غير اسم") + "</b><span>" +
+        esc(CATS[p.category]||p.category) + " · " + Number(p.price||0).toLocaleString("en-US") + " ج</span></span>" +
+      (p.hidden?'<span class="badge off">مخفي</span>':(p.isNew?'<span class="badge">جديد</span>':"")) +
+      '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>' +
+    "</button>" +
+    '<div class="prod-body">' +
+      '<div class="grid2">' +
+        '<div class="field"><label>الاسم</label><input class="inp" type="text" data-pf="name" value="' + esc(p.name) + '" /></div>' +
+        '<div class="field"><label>المعرّف <span class="sub">id — إنجليزي من غير مسافات</span></label>' +
+          '<input class="inp ltr" type="text" data-pf="id" value="' + esc(p.id) + '" spellcheck="false" /></div>' +
+        '<div class="field"><label>القسم</label><select class="inp" data-pf="category">' + catOpts + "</select></div>" +
+        '<div class="field"><label>لون المنتج</label><div class="color-row">' +
+          '<input type="color" data-pf="color" value="' + (/^#[0-9a-fA-F]{6}$/.test(p.color||"")?p.color:"#000000") + '" aria-label="لون المنتج" />' +
+          '<input class="inp ltr" type="text" data-pf="color" value="' + esc(p.color) + '" spellcheck="false" /></div></div>' +
+        '<div class="field"><label>السعر (جنيه)</label><input class="inp ltr" type="number" min="0" data-pf="price" value="' + esc(p.price) + '" /></div>' +
+        '<div class="field"><label>السعر قبل الخصم <span class="sub">0 = مفيش خصم</span></label>' +
+          '<input class="inp ltr" type="number" min="0" data-pf="oldPrice" value="' + esc(p.oldPrice) + '" /></div>' +
+      "</div>" +
+      '<div class="field" style="margin-top:14px"><label>الوصف</label>' +
+        '<textarea class="inp" rows="3" data-pf="description">' + esc(p.description) + "</textarea></div>" +
+      '<div style="margin-top:6px">' +
+        '<label class="toggle-row"><span class="t-txt"><b>منتج جديد</b><span>بيظهر عليه شارة «جديد»</span></span>' +
+          '<span class="switch"><input type="checkbox" data-pf="isNew"' + (p.isNew?" checked":"") + ' aria-label="منتج جديد" /><span class="track"></span></span></label>' +
+        '<label class="toggle-row"><span class="t-txt"><b>إخفاء المنتج</b><span>مش هيظهر في الموقع</span></span>' +
+          '<span class="switch"><input type="checkbox" data-pf="hidden"' + (p.hidden?" checked":"") + ' aria-label="إخفاء المنتج" /><span class="track"></span></span></label>' +
+      "</div>" +
+      '<div class="mini-head">الصورة الأساسية</div>' +
+      (p.image?'<img class="img-preview" src="' + esc(imgSrc(p.image)) + '" alt="معاينة صورة ' + esc(p.name) + '" onerror="this.style.display=\'none\'" />':"") +
+      '<div class="field" style="margin-top:10px"><label>مسار أو رابط الصورة</label>' +
+        '<input class="inp ltr" type="text" data-pf="image" value="' + esc(p.image) + '" spellcheck="false" placeholder="images/…" /></div>' +
+      '<div class="prod-acts">' +
+        '<label class="btn btn-ghost btn-sm upload-btn">ارفع صورة أساسية من الموبايل' +
+          '<input type="file" accept="image/*" data-upload="main" /></label>' +
+        '<label class="btn btn-ghost btn-sm upload-btn">ارفع صورة إضافية' +
+          '<input type="file" accept="image/*" data-upload="extra" /></label>' +
+      "</div>" +
+      (p.images.length?'<div class="mini-head">صور إضافية</div><div class="sizes">' + imagesHtml + "</div>":"") +
+      '<div class="mini-head">المقاسات والمخزون</div><div class="sizes">' + sizesHtml + "</div>" +
+      '<div class="prod-acts"><button class="btn btn-ghost btn-sm" data-act="add-size">+ ضيف مقاس</button></div>' +
+      '<div class="prod-acts" style="border-top:1px solid var(--line);padding-top:14px">' +
+        '<button class="icon-btn" data-act="move-up" aria-label="حرّك لفوق"' + (i===0?" disabled":"") + '>↑</button>' +
+        '<button class="icon-btn" data-act="move-down" aria-label="حرّك لتحت"' + (i===S.lox.data.products.length-1?" disabled":"") + '>↓</button>' +
+        '<span style="flex:1"></span>' +
+        '<button class="btn btn-danger btn-sm" data-act="del-prod">حذف المنتج</button>' +
+      "</div>" +
+    "</div></article>";
+}
+function renderLox(){
+  var d = S.lox.data;
+  var dayOpts = DAYS.map(function(name, i){
+    return '<option value="' + i + '"' + (Number(d.drop.day)===i?" selected":"") + ">" + name + "</option>";
+  }).join("");
+  return siteHead("lox") +
+    secHead("البراند", "الاسم والشعار وروابط التواصل اللي بتظهر في الموقع.") +
+      '<div class="grid2">' +
+        field("اسم البراند", "lox.brand.name", {ltr:true}) +
+        field("الشعار", "lox.brand.slogan", {ltr:true}) +
+        field("رقم واتساب", "lox.brand.whatsapp", {ltr:true, type:"tel", sub:"بكود الدولة، زي 2010…"}) +
+        field("حساب إنستجرام", "lox.brand.instagram", {ltr:true, sub:"من غير @"}) +
+      "</div></section>" +
+    secHead("النصوص", "النصوص الأساسية اللي الزائر بيشوفها.") +
+      '<div style="display:grid;gap:14px">' +
+        field("شريط الإعلان اللي فوق", "lox.texts.announcement", {type:"textarea", rows:2}) +
+        field("العنوان الرئيسي", "lox.texts.heroTitle") +
+        field("النص اللي تحت العنوان", "lox.texts.heroSubtitle", {type:"textarea", rows:3}) +
+        field("عنوان الدروب الجديد", "lox.texts.dropTitle") +
+        field("نص آخر الصفحة (الفوتر)", "lox.texts.footer", {type:"textarea", rows:2}) +
+      "</div></section>" +
+    secHead("الألوان", "ألوان الموقع الأساسية. دوس على المربع عشان تختار لون.") +
+      '<div class="grid2">' +
+        colorField("الذهبي الأساسي", "lox.colors.gold") +
+        colorField("لون التمييز", "lox.colors.accent") +
+        colorField("الخلفية", "lox.colors.background") +
+        colorField("النص", "lox.colors.text") +
+      "</div></section>" +
+    secHead("موعد الدروب", "العدّاد التنازلي للدروب الجديد بيتحسب على اليوم والساعة دول.") +
+      toggleRow("تفعيل الدروب", "إظهار قسم الدروب والعدّاد", "lox.drop.enabled") +
+      '<div class="grid2" style="margin-top:14px">' +
+        '<div class="field"><label>اليوم</label><select class="inp" data-bind="lox.drop.day" data-num="1">' + dayOpts + "</select></div>" +
+        field("الساعة", "lox.drop.time", {type:"time", ltr:true}) +
+      "</div></section>" +
+    secHead("المنتجات", "دوس على أي منتج عشان تعدّله. الترتيب هنا هو ترتيب ظهورهم في الموقع.") +
+      '<div id="prodList">' + d.products.map(prodCard).join("") + "</div>" +
+      '<button class="btn btn-gold" data-act="add-prod" style="width:100%">+ ضيف منتج جديد</button>' +
+    "</section>";
+}
+
+/* ================= عرض اللعبة ================= */
+function renderGame(){
+  var d = S.game.data;
+  var prices = Object.keys(CHAR_NAMES).map(function(id){
+    return field("سعر " + CHAR_NAMES[id] + " (ذهب)", "game.economy.characterPrices." + id,
+      {type:"number", min:0, ltr:true});
+  }).join("");
+  var diffs = Object.keys(DIFF_NAMES).map(function(k){
+    return sliderField(DIFF_NAMES[k], "game.difficulty." + k, 0.25, 3, 0.05);
+  }).join("");
+  var modes = Object.keys(MODE_NAMES).map(function(id){
+    return toggleRow(MODE_NAMES[id][0], MODE_NAMES[id][1], "game.modes." + id);
+  }).join("");
+  var chars = Object.keys(CHAR_NAMES).map(function(id){
+    return toggleRow(CHAR_NAMES[id], "", "game.characters." + id);
+  }).join("");
+  return siteHead("game") +
+    secHead("النصوص", "عنوان اللعبة والنصوص اللي بتظهر للاعبين.") +
+      '<div style="display:grid;gap:14px">' +
+        field("عنوان اللعبة", "game.texts.title") +
+        field("النص التعريفي", "game.texts.subtitle", {type:"textarea", rows:3}) +
+        field("إعلان للاعبين", "game.texts.announcement", {type:"textarea", rows:2, sub:"سيبه فاضي لو مفيش إعلان"}) +
+      "</div></section>" +
+    secHead("الألوان", "") +
+      '<div class="grid2">' +
+        colorField("لون التمييز", "game.colors.accent") +
+        colorField("الخلفية", "game.colors.background") +
+      "</div></section>" +
+    secHead("الاقتصاد والذهب", "المضاعفات: 1× يعني زي ما هي، 2× يعني الضعف.") +
+      '<div style="display:grid;gap:8px">' +
+        sliderField("مضاعف الذهب اللي بيكسبه اللاعب", "game.economy.goldMultiplier", 0.25, 3, 0.05) +
+        sliderField("مضاعف أسعار المتجر", "game.economy.shopPriceMultiplier", 0.25, 3, 0.05) +
+      "</div>" +
+      '<div class="grid2" style="margin-top:10px">' +
+        field("ذهب البداية للاعب الجديد", "game.economy.startingGold", {type:"number", min:0, ltr:true}) +
+      "</div>" +
+      '<div class="mini-head">أسعار فتح الشخصيات</div><div class="grid2">' + prices + "</div>" +
+    "</section>" +
+    secHead("الصعوبة", "1× هي الصعوبة الأصلية. قلّل عشان تسهّل، وزوّد عشان تصعّب.") +
+      '<div style="display:grid;gap:8px">' + diffs + "</div></section>" +
+    secHead("أطوار اللعب", "شغّل أو اقفل أي طور.") + modes + "</section>" +
+    secHead("الشخصيات", "الشخصية المقفولة مش هتظهر في شاشة الاختيار.") + chars + "</section>" +
+    secHead("أحداث خاصة", "") +
+      toggleRow("ذهب مضاعف", "اللاعبين يكسبوا ضعف الذهب", "game.events.doubleGold") +
+    "</section>";
+}
+function render(){
+  var key = S.tab, st = S[key];
+  if (!st.loaded || !st.data){
+    $("tabContent").innerHTML = '<div class="sec" style="text-align:center;padding:44px 20px">' +
+      '<span class="spin light"></span><p style="color:var(--muted);margin:14px 0 0">بنحمّل إعدادات ' +
+      SITES[key].label + " من GitHub…</p></div>";
+  } else {
+    $("tabContent").innerHTML = key==="lox" ? renderLox() : renderGame();
+    /* ربط كل حقل بعنوانه لقارئات الشاشة */
+    document.querySelectorAll("#tabContent .field").forEach(function(f){
+      var lab = f.querySelector("label");
+      if (!lab) return;
+      f.querySelectorAll("input,select,textarea").forEach(function(inp){
+        if (!inp.getAttribute("aria-label")) inp.setAttribute("aria-label", lab.textContent.trim());
+      });
+    });
+  }
+  refreshDirty();
+}
+</script>
+
+<script>
+"use strict";
+/* ================= التفاعل مع الحقول ================= */
+function prodOf(el){
+  var card = el.closest("[data-pidx]");
+  if (!card) return null;
+  return S.lox.data.products[Number(card.getAttribute("data-pidx"))];
+}
+function onFieldInput(e){
+  var el = e.target;
+  if (el.hasAttribute("data-bind")){
+    var bind = el.getAttribute("data-bind");
+    var key = bind.split(".")[0], path = bind.split(".").slice(1).join(".");
+    var val;
+    if (el.type==="checkbox") val = el.checked;
+    else if (el.type==="range" || el.type==="number" || el.hasAttribute("data-num"))
+      val = el.value==="" ? 0 : Number(el.value);
+    else val = el.value;
+    setPath(S[key].data, path, val);
+    /* مزامنة الحقول المرتبطة (لون + كود، سلايدر + قيمة) */
+    document.querySelectorAll('[data-bind="' + bind + '"]').forEach(function(other){
+      if (other!==el && other.type!=="checkbox") other.value = el.value;
+    });
+    document.querySelectorAll('[data-val-for="' + bind + '"]').forEach(function(out){
+      out.textContent = Number(val).toFixed(2) + "×";
+    });
+    refreshDirty();
+    return;
+  }
+  if (el.hasAttribute("data-pf")){
+    var p = prodOf(el); if (!p) return;
+    var f = el.getAttribute("data-pf");
+    if (el.type==="checkbox") p[f] = el.checked;
+    else if (f==="price" || f==="oldPrice") p[f] = el.value===""?0:Number(el.value);
+    else p[f] = el.value;
+    if (f==="color"){
+      var card = el.closest("[data-pidx]");
+      card.querySelectorAll('[data-pf="color"]').forEach(function(o){ if (o!==el) o.value = el.value; });
+    }
+    if (e.type==="change" && (f==="hidden" || f==="isNew" || f==="name" || f==="price" || f==="category")){
+      /* تحديث رأس البطاقة بس من غير ما نقفلها */
+      var idx = S.lox.data.products.indexOf(p);
+      var cardEl = el.closest("[data-pidx]");
+      var tmp = document.createElement("div");
+      tmp.innerHTML = prodCard(p, idx);
+      var wasFocus = document.activeElement===el;
+      cardEl.replaceWith(tmp.firstChild);
+      if (wasFocus){
+        var again = document.querySelector('[data-pidx="' + idx + '"] [data-pf="' + f + '"]');
+        if (again && again.type!=="checkbox"){ again.focus(); }
+      }
+    }
+    refreshDirty();
+    return;
+  }
+  if (el.hasAttribute("data-sf")){
+    var p2 = prodOf(el); if (!p2) return;
+    var si = Number(el.getAttribute("data-si"));
+    p2.sizes[si][el.getAttribute("data-sf")] = el.value===""?0:Number(el.value);
+    refreshDirty();
+    return;
+  }
+  if (el.hasAttribute("data-imgidx")){
+    var p3 = prodOf(el); if (!p3) return;
+    p3.images[Number(el.getAttribute("data-imgidx"))] = el.value;
+    refreshDirty();
+  }
+}
+$("tabContent").addEventListener("input", onFieldInput);
+$("tabContent").addEventListener("change", onFieldInput);
+
+$("tabContent").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  var act = btn.getAttribute("data-act");
+  if (act==="reload"){ loadAll(); return; }
+  if (act==="add-prod"){
+    var np = { id:"product-" + Date.now().toString(36), name:"منتج جديد", category:"classic",
+      price:0, oldPrice:0, color:"#c8a15a", image:"", images:[], description:"",
+      isNew:true, hidden:false, sizes:sizes([0,0,0,0,0,0]), _uid:"p" + (uidSeq++) };
+    S.lox.data.products.push(np);
+    openProds[np._uid] = true;
+    render(); refreshDirty();
+    var el = document.querySelector('[data-pidx="' + (S.lox.data.products.length-1) + '"]');
+    if (el) el.scrollIntoView({behavior:"smooth", block:"start"});
+    return;
+  }
+  var p = prodOf(btn); if (!p) return;
+  var idx = S.lox.data.products.indexOf(p);
+  if (act==="toggle-prod"){
+    openProds[p._uid] = !openProds[p._uid];
+    btn.closest("[data-pidx]").classList.toggle("open", !!openProds[p._uid]);
+    btn.setAttribute("aria-expanded", !!openProds[p._uid]);
+  }
+  else if (act==="del-prod"){
+    showModal("حذف «" + (p.name||"المنتج") + "»؟",
+      "المنتج هيتشال من اللوحة، وبعد ما تدوس «حفظ» هيختفي من الموقع. تقدر تتراجع قبل الحفظ.",
+      [{label:"إلغاء"}, {label:"حذف", cls:"btn-danger", fn:function(){
+        S.lox.data.products.splice(idx,1); render(); refreshDirty();
+      }}]);
+  }
+  else if (act==="move-up" && idx>0){
+    S.lox.data.products.splice(idx-1, 0, S.lox.data.products.splice(idx,1)[0]);
+    render(); refreshDirty();
+  }
+  else if (act==="move-down" && idx<S.lox.data.products.length-1){
+    S.lox.data.products.splice(idx+1, 0, S.lox.data.products.splice(idx,1)[0]);
+    render(); refreshDirty();
+  }
+  else if (act==="add-size"){
+    var last = p.sizes.length ? Number(p.sizes[p.sizes.length-1].size)||45 : 39;
+    p.sizes.push({size:last+1, stock:0});
+    render(); refreshDirty();
+  }
+  else if (act==="del-size"){
+    p.sizes.splice(Number(btn.getAttribute("data-si")),1);
+    render(); refreshDirty();
+  }
+  else if (act==="del-img"){
+    p.images.splice(Number(btn.getAttribute("data-ii")),1);
+    render(); refreshDirty();
+  }
+});
+
+/* ================= رفع الصور ================= */
+function resizeImage(file){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      var scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(function(blob){
+        if (!blob){ reject(new Error("blob")); return; }
+        blob.arrayBuffer().then(resolve, reject);
+      }, "image/jpeg", 0.8);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("img")); };
+    img.src = url;
+  });
+}
+$("tabContent").addEventListener("change", function(e){
+  var input = e.target.closest("[data-upload]");
+  if (!input || !input.files || !input.files[0]) return;
+  var p = prodOf(input); if (!p) return;
+  if (S.preview || !S.token){
+    toast("سجّل دخولك بالمفتاح الأول عشان ترفع صور.");
+    input.value = ""; return;
+  }
+  var kind = input.getAttribute("data-upload");
+  var label = input.closest(".upload-btn");
+  var oldText = label.childNodes[0].textContent;
+  label.childNodes[0].textContent = "بنرفع الصورة…";
+  resizeImage(input.files[0]).then(function(buf){
+    var path = "images/" + Date.now() + "-" + Math.random().toString(36).slice(2,7) + ".jpg";
+    return gh("/repos/" + SITES.lox.repo + "/contents/" + path, {
+      method:"PUT",
+      body:{ message:"رفع صورة منتج من لوحة التحكم", content: bytesToB64(buf) }
+    }).then(function(){ return path; });
+  }).then(function(path){
+    if (kind==="main") p.image = path; else p.images.push(path);
+    render(); refreshDirty();
+    toast("الصورة اترفعت. دوس «حفظ» عشان تظهر في الموقع.");
+  }).catch(function(err){
+    label.childNodes[0].textContent = oldText;
+    toast(err.status ? errText(err) : "مش قادر أقرأ الصورة دي. جرّب صورة تانية.", 6000);
+  });
+  input.value = "";
+});
+
+/* ================= البداية ================= */
+(function init(){
+  var saved = "";
+  try { saved = localStorage.getItem(TOKEN_KEY) || ""; } catch(e){}
+  if (saved){
+    $("loginBtn").disabled = true;
+    $("loginBtn").innerHTML = '<span class="spin"></span> بنسجّل دخولك…';
+    login(saved, true).catch(function(){
+      toast("المفتاح المحفوظ ما اشتغلش، سجّل دخولك تاني.", 6000);
+    }).then(function(){
+      $("loginBtn").disabled = false;
+      $("loginBtn").textContent = "دخول";
+    });
+  }
+})();
+</script>
+</body>
+</html>
