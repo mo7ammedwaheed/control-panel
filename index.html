@@ -285,6 +285,11 @@ var LOX_DEFAULT = {
     footer:"براند كوتشيات بريميوم، معمول للي بيهتم بالتفاصيل وبيحب خطوته تبقى واثقة."
   },
   drop:{ enabled:true, day:5, time:"20:00" },
+  features:{ liveToasts:true, membersOffer:true, rating:true },
+  membersDiscountPct:10,
+  recentOrders:[],
+  reviews:[],
+  socialProof:{ rating:0, recommendPct:0, reviewsCount:0 },
   products:[
     { id:"aura", name:"أورا وايت", category:"classic", price:2499, oldPrice:2999, color:"#f4f1ea",
       image:"assets/white.jpg", images:[], isNew:true, hidden:false, sizes:sizes([6,4,3,8,5,2]),
@@ -538,6 +543,38 @@ function defaultFor(key){
 }
 function normalize(key, data){
   if (key==="lox"){
+    if (!isObj(data.features)) data.features = clone(LOX_DEFAULT.features);
+    if (!isObj(data.socialProof)) data.socialProof = clone(LOX_DEFAULT.socialProof);
+    if (typeof data.membersDiscountPct!=="number" || isNaN(data.membersDiscountPct))
+      data.membersDiscountPct = LOX_DEFAULT.membersDiscountPct;
+    data.membersDiscountPct = Math.min(90, Math.max(0, data.membersDiscountPct));
+    ["rating","recommendPct","reviewsCount"].forEach(function(k){
+      if (typeof data.socialProof[k]!=="number" || isNaN(data.socialProof[k]))
+        data.socialProof[k] = 0;
+    });
+    data.socialProof.rating = Math.min(5, Math.max(0, data.socialProof.rating));
+    data.socialProof.recommendPct = Math.min(100, Math.max(0, data.socialProof.recommendPct));
+    data.socialProof.reviewsCount = Math.max(0, data.socialProof.reviewsCount);
+    if (!Array.isArray(data.recentOrders)) data.recentOrders = [];
+    data.recentOrders = data.recentOrders.map(function(o){
+      if (!isObj(o)) o = {};
+      if (o.name==null) o.name = "";
+      if (o.city==null) o.city = "";
+      if (o.productId==null) o.productId = "";
+      o.minutesAgo = Math.max(0, Number(o.minutesAgo)||0);
+      return o;
+    });
+    if (!Array.isArray(data.reviews)) data.reviews = [];
+    data.reviews = data.reviews.map(function(r){
+      if (!isObj(r)) r = {};
+      if (r.name==null) r.name = "";
+      if (r.city==null) r.city = "";
+      if (r.product==null) r.product = "";
+      if (r.text==null) r.text = "";
+      var st = Math.round(Number(r.stars));
+      r.stars = isNaN(st) ? 5 : Math.min(5, Math.max(1, st));
+      return r;
+    });
     if (!Array.isArray(data.products)) data.products = [];
     data.products.forEach(function(p){
       if (!Array.isArray(p.images)) p.images = [];
@@ -632,6 +669,28 @@ function save(key){
       if (!p.name || !String(p.name).trim()) bad = "في منتج من غير اسم.";
     });
     if (bad){ toast(esc(bad)); return; }
+    var d = st.data;
+    if (!(d.membersDiscountPct>=0 && d.membersDiscountPct<=90)){
+      toast("نسبة خصم الأعضاء لازم تبقى من 0 لـ 90."); return;
+    }
+    if (!(d.socialProof.rating>=0 && d.socialProof.rating<=5) ||
+        !(d.socialProof.recommendPct>=0 && d.socialProof.recommendPct<=100) ||
+        !(d.socialProof.reviewsCount>=0)){
+      toast("راجع أرقام «التقييم العام»: التقييم من 0 لـ 5، ونسبة التوصية من 0 لـ 100."); return;
+    }
+    var badOrder = d.recentOrders.some(function(o){
+      return !String(o.name||"").trim() || !String(o.productId||"").trim() || !(o.minutesAgo>=0);
+    });
+    if (badOrder){
+      toast("كل طلب في «طلبات حقيقية للإشعارات» لازم يبقى له اسم ومنتج، أو احذفه."); return;
+    }
+    var badReview = d.reviews.some(function(r){
+      return !String(r.name||"").trim() || !String(r.text||"").trim() ||
+        !(r.stars>=1 && r.stars<=5);
+    });
+    if (badReview){
+      toast("كل رأي في «آراء الزباين الحقيقية» لازم يبقى له اسم ونص الرأي، أو احذفه."); return;
+    }
   }
   if (key==="survivor"){
     st.data.characters.asta.hidden = false;
@@ -722,7 +781,9 @@ function field(label, bind, opts){
     input = '<textarea class="inp" rows="' + (opts.rows||3) + '" data-bind="' + bind + '">' + esc(v) + "</textarea>";
   else
     input = '<input class="inp' + (opts.ltr?" ltr":"") + '" type="' + (opts.type||"text") + '"' +
-      (opts.min!=null?' min="' + opts.min + '"':"") + (opts.step?' step="' + opts.step + '"':"") +
+      (opts.min!=null?' min="' + opts.min + '"':"") + (opts.max!=null?' max="' + opts.max + '"':"") +
+      (opts.step?' step="' + opts.step + '"':"") +
+      (opts.list?' list="' + esc(opts.list) + '"':"") +
       (opts.placeholder?' placeholder="' + esc(opts.placeholder) + '"':"") +
       ' data-bind="' + bind + '" value="' + esc(v) + '" />';
   return '<div class="field"><label>' + label +
@@ -844,6 +905,54 @@ function prodCard(p, i){
       "</div>" +
     "</div></article>";
 }
+function orderCard(o, i){
+  var prods = S.lox.data.products, opts = "", found = false;
+  if (!prods.length) opts = '<option value="">مفيش منتجات لسه</option>';
+  else {
+    opts = prods.map(function(p){
+      if (p.id===o.productId) found = true;
+      return '<option value="' + esc(p.id) + '"' + (p.id===o.productId?" selected":"") + ">" +
+        esc(p.name||p.id) + "</option>";
+    }).join("");
+    if (o.productId && !found)
+      opts = '<option value="' + esc(o.productId) + '" selected>' + esc(o.productId) +
+        " (مش موجود في المنتجات)</option>" + opts;
+    if (!o.productId) opts = '<option value="" selected>اختار منتج</option>' + opts;
+  }
+  return '<div class="char-card" data-order-card="' + i + '">' +
+    '<div class="char-head"><b>طلب ' + (i+1) + "</b></div>" +
+    '<div class="grid2">' +
+      field("الاسم", "lox.recentOrders." + i + ".name") +
+      field("المدينة", "lox.recentOrders." + i + ".city") +
+      '<div class="field"><label>المنتج</label>' +
+        '<select class="inp" data-bind="lox.recentOrders.' + i + '.productId">' + opts + "</select></div>" +
+      field("من كام دقيقة", "lox.recentOrders." + i + ".minutesAgo", {type:"number", min:0, ltr:true}) +
+    "</div>" +
+    '<div class="prod-acts" style="margin-bottom:10px">' +
+      '<button class="btn btn-danger btn-sm" data-act="del-order" data-idx="' + i + '">حذف الطلب</button>' +
+    "</div></div>";
+}
+function reviewCard(r, i){
+  var starOpts = [1,2,3,4,5].map(function(n){
+    return '<option value="' + n + '"' + (Number(r.stars)===n?" selected":"") + ">" +
+      "★★★★★".slice(0,n) + " (" + n + ")</option>";
+  }).join("");
+  return '<div class="char-card" data-review-card="' + i + '">' +
+    '<div class="char-head"><b>رأي ' + (i+1) + "</b></div>" +
+    '<div class="grid2">' +
+      field("الاسم", "lox.reviews." + i + ".name") +
+      field("المدينة", "lox.reviews." + i + ".city") +
+      field("الموديل", "lox.reviews." + i + ".product", {list:"reviewProductNames", sub:"اختار من القايمة أو اكتبه"}) +
+      '<div class="field"><label>النجوم</label>' +
+        '<select class="inp" data-bind="lox.reviews.' + i + '.stars" data-num="1">' + starOpts + "</select></div>" +
+    "</div>" +
+    '<div style="margin-top:14px">' +
+      field("نص الرأي", "lox.reviews." + i + ".text", {type:"textarea", rows:3}) +
+    "</div>" +
+    '<div class="prod-acts" style="margin-bottom:10px">' +
+      '<button class="btn btn-danger btn-sm" data-act="del-review" data-idx="' + i + '">حذف الرأي</button>' +
+    "</div></div>";
+}
 function renderLox(){
   var d = S.lox.data;
   var dayOpts = DAYS.map(function(name, i){
@@ -877,6 +986,34 @@ function renderLox(){
       '<div class="grid2" style="margin-top:14px">' +
         '<div class="field"><label>اليوم</label><select class="inp" data-bind="lox.drop.day" data-num="1">' + dayOpts + "</select></div>" +
         field("الساعة", "lox.drop.time", {type:"time", ltr:true}) +
+      "</div></section>" +
+    secHead("المميزات والعروض", "شغّل أو اقفل إشعارات الطلبات وعرض الأعضاء وإظهار التقييم في الموقع.") +
+      toggleRow("إشعارات الطلبات", "إشعارات صغيرة بتظهر للزائر عن الطلبات الحقيقية", "lox.features.liveToasts") +
+      toggleRow("عرض الأعضاء", "عرض خصم للأعضاء على واتساب", "lox.features.membersOffer") +
+      toggleRow("إظهار التقييم", "إظهار التقييم العام وآراء الزباين في الموقع", "lox.features.rating") +
+      '<div class="grid2" style="margin-top:14px">' +
+        field("نسبة خصم الأعضاء %", "lox.membersDiscountPct", {type:"number", min:0, max:90, ltr:true, sub:"من 0 لـ 90"}) +
+      "</div></section>" +
+    secHead("طلبات حقيقية للإشعارات", "حط بيانات حقيقية بس — دي اللي بتظهر للزوار في إشعارات الموقع.") +
+      (d.recentOrders.length
+        ? '<div style="display:grid;gap:12px">' + d.recentOrders.map(orderCard).join("") + "</div>"
+        : '<p style="color:var(--muted);line-height:1.8;margin:0 0 14px">لسه مفيش طلبات مضافة.</p>') +
+      '<button class="btn btn-ghost" data-act="add-order" style="width:100%;margin-top:12px">+ ضيف طلب حقيقي</button>' +
+    "</section>" +
+    secHead("آراء الزباين الحقيقية", "حط بيانات حقيقية بس — دي اللي بتظهر للزوار في قسم الآراء.") +
+      '<datalist id="reviewProductNames">' +
+        d.products.map(function(p){ return '<option value="' + esc(p.name) + '"></option>'; }).join("") +
+      "</datalist>" +
+      (d.reviews.length
+        ? '<div style="display:grid;gap:12px">' + d.reviews.map(reviewCard).join("") + "</div>"
+        : '<p style="color:var(--muted);line-height:1.8;margin:0 0 14px">لسه مفيش آراء مضافة.</p>') +
+      '<button class="btn btn-ghost" data-act="add-review" style="width:100%;margin-top:12px">+ ضيف رأي زبون</button>' +
+    "</section>" +
+    secHead("التقييم العام", "الأرقام اللي بتظهر مع التقييم في الموقع.") +
+      '<div class="grid2">' +
+        field("متوسط التقييم", "lox.socialProof.rating", {type:"number", min:0, max:5, step:"0.1", ltr:true, sub:"من 0 لـ 5"}) +
+        field("نسبة اللي بينصحوا بينا %", "lox.socialProof.recommendPct", {type:"number", min:0, max:100, ltr:true, sub:"من 0 لـ 100"}) +
+        field("عدد التقييمات", "lox.socialProof.reviewsCount", {type:"number", min:0, ltr:true}) +
       "</div></section>" +
     secHead("المنتجات", "دوس على أي منتج عشان تعدّله. الترتيب هنا هو ترتيب ظهورهم في الموقع.") +
       '<div id="prodList">' + d.products.map(prodCard).join("") + "</div>" +
@@ -1048,8 +1185,14 @@ function onFieldInput(e){
     var key = bind.split(".")[0], path = bind.split(".").slice(1).join(".");
     var val;
     if (el.type==="checkbox") val = el.checked;
-    else if (el.type==="range" || el.type==="number" || el.hasAttribute("data-num"))
+    else if (el.type==="range" || el.type==="number" || el.hasAttribute("data-num")){
       val = el.value==="" ? 0 : Number(el.value);
+      if (e.type==="change" && !isNaN(val)){
+        if (el.min!=="" && el.min!=null) val = Math.max(Number(el.min), val);
+        if (el.max!=="" && el.max!=null) val = Math.min(Number(el.max), val);
+        if (String(val)!==el.value) el.value = val;
+      }
+    }
     else val = el.value;
     setPath(S[key].data, path, val);
     /* مزامنة الحقول المرتبطة (لون + كود، سلايدر + قيمة) */
@@ -1109,6 +1252,44 @@ $("tabContent").addEventListener("click", function(e){
   if (!btn) return;
   var act = btn.getAttribute("data-act");
   if (act==="reload"){ loadAll(); return; }
+  if (act==="add-order"){
+    var firstProd = S.lox.data.products[0];
+    S.lox.data.recentOrders.push({ name:"", city:"",
+      productId: firstProd ? firstProd.id : "", minutesAgo:0 });
+    render(); refreshDirty();
+    var oEl = document.querySelector('[data-order-card="' + (S.lox.data.recentOrders.length-1) + '"]');
+    if (oEl) oEl.scrollIntoView({behavior:"smooth", block:"start"});
+    return;
+  }
+  if (act==="del-order"){
+    var oIdx = Number(btn.getAttribute("data-idx"));
+    var ord = S.lox.data.recentOrders[oIdx];
+    showModal("حذف الطلب؟",
+      "طلب «" + esc(ord && ord.name ? ord.name : "من غير اسم") + "» هيتشال من اللوحة، وبعد ما تدوس «حفظ» مش هيظهر في الإشعارات. تقدر تتراجع قبل الحفظ.",
+      [{label:"إلغاء"}, {label:"حذف", cls:"btn-danger", fn:function(){
+        S.lox.data.recentOrders.splice(oIdx,1); render(); refreshDirty();
+      }}]);
+    return;
+  }
+  if (act==="add-review"){
+    var firstModel = S.lox.data.products[0];
+    S.lox.data.reviews.push({ name:"", city:"",
+      product: firstModel ? (firstModel.name||"") : "", stars:5, text:"" });
+    render(); refreshDirty();
+    var rEl = document.querySelector('[data-review-card="' + (S.lox.data.reviews.length-1) + '"]');
+    if (rEl) rEl.scrollIntoView({behavior:"smooth", block:"start"});
+    return;
+  }
+  if (act==="del-review"){
+    var rIdx = Number(btn.getAttribute("data-idx"));
+    var rev = S.lox.data.reviews[rIdx];
+    showModal("حذف الرأي؟",
+      "رأي «" + esc(rev && rev.name ? rev.name : "من غير اسم") + "» هيتشال من اللوحة، وبعد ما تدوس «حفظ» مش هيظهر في الموقع. تقدر تتراجع قبل الحفظ.",
+      [{label:"إلغاء"}, {label:"حذف", cls:"btn-danger", fn:function(){
+        S.lox.data.reviews.splice(rIdx,1); render(); refreshDirty();
+      }}]);
+    return;
+  }
   if (act==="add-prod"){
     var np = { id:"product-" + Date.now().toString(36), name:"منتج جديد", category:"classic",
       price:0, oldPrice:0, color:"#c8a15a", image:"", images:[], description:"",
